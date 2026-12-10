@@ -9,7 +9,7 @@ Open `index.html` in een recente browser. Voor browserinstellingen die lokale be
 ## Onderdelen
 
 - **Dashboard:** aantallen klanten en artikelen, open verkooporders en artikelen onder minimumvoorraad.
-- **Artikelen:** categorieën en artikelen met artikelnummer, aankoop- en verkoopprijs en minimumvoorraad.
+- **Artikelen:** artikelen met artikelnummer, aankoop- en verkoopprijs en minimumvoorraad.
 - **Relaties:** klanten en leveranciers met bedrijfs-, contact- en adresgegevens.
 - **Voorraad:** één totale hoeveelheid per artikel. Elk artikel kan één voorraadrecord hebben.
 - **Inkoop:** inkooporders en bijbehorende regels.

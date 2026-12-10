@@ -2,11 +2,10 @@
   'use strict';
 
   const DEFINITIONS = [
-    { key:'categories', label:'Categorieën', singular:'Categorie', group:'Artikelen', icon:'◈', id:'categorie_id', fields:[['naam','Naam','text',true],['omschrijving','Omschrijving','textarea',false]] },
-    { key:'articles', label:'Artikelen', singular:'Artikel', group:'Artikelen', icon:'▦', id:'artikel_id', fields:[['categorie_id','Categorie','relation:categories',true],['artikelnummer','Artikelnummer','text',true],['naam','Naam','text',true],['aankoopprijs','Aankoopprijs','money',true],['verkoopprijs','Verkoopprijs','money',true],['minimumvoorraad','Minimumvoorraad','number',true]] },
+    { key:'articles', label:'Artikelen', singular:'Artikel', group:'Artikelen', icon:'▦', id:'artikel_id', fields:[['artikelnummer','Artikelnummer','text',true],['naam','Naam','text',true],['aankoopprijs','Aankoopprijs','money',true],['verkoopprijs','Verkoopprijs','money',true],['minimumvoorraad','Minimumvoorraad','number',true]] },
     { key:'customers', label:'Klanten', singular:'Klant', group:'Relaties', icon:'♙', id:'klant_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',true],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
     { key:'suppliers', label:'Leveranciers', singular:'Leverancier', group:'Relaties', icon:'⇄', id:'leverancier_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',true],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
-    { key:'stock', label:'Voorraad', singular:'Voorraadrecord', group:'Voorraad', icon:'▤', id:'voorraad_id', fields:[['artikel_id','Artikel','relation:articles',true],['hoeveelheid','Totale hoeveelheid','number',true]] },
+    { key:'stock', label:'Voorraad', singular:'Voorraadrecord', group:'Voorraad', icon:'▤', id:'voorraad_id', fields:[['artikel_id','Artikel','article',true],['hoeveelheid','Totale hoeveelheid','quantity',true]] },
     { key:'purchaseOrders', label:'Inkooporders', singular:'Inkooporder', group:'Inkoop', icon:'⇩', id:'aankooporder_id', fields:[['leverancier_id','Leverancier','relation:suppliers',true],['orderdatum','Orderdatum','date',true],['status','Status','status',true]] },
     { key:'purchaseLines', label:'Inkoopregels', singular:'Inkoopregel', group:'Inkoop', icon:'☷', id:'aankoopregel_id', fields:[['aankooporder_id','Inkooporder','relation:purchaseOrders',true],['artikel_id','Artikel','relation:articles',true],['hoeveelheid','Hoeveelheid','number',true],['prijs','Prijs per stuk','money',true]] },
     { key:'salesOrders', label:'Verkooporders', singular:'Verkooporder', group:'Verkoop', icon:'⇧', id:'verkooporder_id', fields:[['klant_id','Klant','relation:customers',true],['orderdatum','Orderdatum','date',true],['status','Status','status',true]] },
@@ -75,16 +74,17 @@
   }
   function displayValue(def, field, type, value) {
     if (value === undefined || value === null || value === '') return '—';
+    if (type === 'article') { const article=state.articles.find(item=>String(item.artikel_id)===String(value)); return article?entityTitle(byKey.articles,article):String(value); }
     if (type.startsWith('relation:')) return relationText(type.slice(9), value);
     if (type === 'money') return new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'}).format(Number(value)||0);
-    if (type === 'number') return new Intl.NumberFormat('nl-BE',{maximumFractionDigits:2}).format(Number(value)||0);
+    if (type === 'number' || type === 'quantity') return new Intl.NumberFormat('nl-BE',{maximumFractionDigits:2}).format(Number(value)||0);
     if (type === 'date') { const date = new Date(`${value}T00:00:00`); return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('nl-BE',{day:'2-digit',month:'short',year:'numeric'}).format(date); }
     return String(value);
   }
   function buildNav() {
-    const hiddenFromNav = new Set(['categories','purchaseOrders','purchaseLines','salesOrders','salesLines','invoices','payments']);
-    const groups = [{name:'Overzicht',items:[{key:'dashboard',label:'Dashboard',icon:'⌂'}]}, ...NAV_GROUPS.slice(1).map(name=>({name,items:DEFINITIONS.filter(d=>d.group===name&&!hiddenFromNav.has(d.key)).map(d=>({key:d.key,label:d.label,icon:d.icon,count:state[d.key].length}))}))];
-    nav.innerHTML = groups.map(group => `<div class="nav-group">${group.name==='Overzicht'?'':`<div class="nav-group-title">${escapeHtml(group.name)}</div>`}${group.items.map(item=>`<a href="#${item.key}" class="nav-link ${currentRoute===item.key?'active':''}" data-route="${item.key}"><span class="nav-icon">${item.icon}</span><span>${escapeHtml(item.label)}</span>${item.count!==undefined?`<span class="nav-count">${item.count}</span>`:''}</a>`).join('')}</div>`).join('');
+    const hiddenFromNav = new Set(['purchaseOrders','purchaseLines','salesOrders','salesLines','invoices','payments']);
+    const groups = [{name:'Overzicht',items:[{key:'dashboard',label:'Dashboard',icon:'⌂'}]}, ...NAV_GROUPS.slice(1).map(name=>({name,items:DEFINITIONS.filter(d=>d.group===name&&!hiddenFromNav.has(d.key)).map(d=>({key:d.key,label:d.label,icon:d.icon,count:state[d.key].length}))})).filter(group=>group.items.length>0)];
+    nav.innerHTML = groups.map(group => `<div class="nav-group">${['Overzicht','Relaties'].includes(group.name)?'':`<div class="nav-group-title">${escapeHtml(group.name)}</div>`}${group.items.map(item=>`<a href="#${item.key}" class="nav-link ${currentRoute===item.key?'active':''}" data-route="${item.key}"><span class="nav-icon">${item.icon}</span><span>${escapeHtml(item.label)}</span>${item.count!==undefined?`<span class="nav-count">${item.count}</span>`:''}</a>`).join('')}</div>`).join('');
   }
   function heading(title, description, button='') {
     return `<div class="page-heading"><div><div class="eyebrow">Kompas / ${escapeHtml(title)}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div>${button}</div>`;
@@ -98,7 +98,7 @@
       ['Lage voorraad',lowStock.length,lowStock.length?'Onder minimumvoorraad':'Alles boven minimum','!']
     ];
     const quick = [byKey.customers,byKey.suppliers,byKey.articles,byKey.stock];
-    page.innerHTML = `${heading('Dashboard','Welkom terug. Dit is de actuele stand van je bedrijfsgegevens.',`<button class="primary-button" data-route="articles"><span class="button-icon">＋</span> Artikel toevoegen</button>`)}
+    page.innerHTML = `${heading('Dashboard','Welkom terug. Dit is de actuele stand van je bedrijfsgegevens.')}
       <div class="stats-grid">${metrics.map((m,i)=>`<article class="stat-card"><div class="stat-top"><span class="stat-label">${m[0]}</span><span class="stat-icon">${m[3]}</span></div><div class="stat-value">${m[1]}</div><div class="stat-note ${i===3&&m[1]?'warning':''}">${m[2]}</div></article>`).join('')}</div>
       <div class="dashboard-grid"><section class="panel"><div class="panel-heading"><div><h2>Snel naar beheer</h2><p>Veelgebruikte onderdelen van je administratie</p></div></div><div class="quick-grid">${quick.map(def=>`<a class="quick-link" href="#${def.key}"><span class="quick-icon">${def.icon}</span><span>${def.label}<small>${state[def.key].length} records beheren</small></span></a>`).join('')}</div></section>
       <section class="panel"><div class="panel-heading"><div><h2>Voorraad aandacht</h2><p>Artikelen onder de ingestelde minimumvoorraad</p></div><a class="text-link" href="#stock">Voorraad bekijken →</a></div><div class="stock-alerts">${lowStock.length?lowStock.slice(0,5).map(x=>`<div class="alert-row"><span class="alert-dot"></span><span class="alert-name">${escapeHtml(x.article.naam)}</span><span class="alert-meta">${escapeHtml(x.row.hoeveelheid)} / min. ${escapeHtml(x.article.minimumvoorraad)}</span></div>`).join(''):'<div class="empty-state">Geen voorraadwaarschuwingen. Voeg voorraad en minimumaantallen toe om waarschuwingen te zien.</div>'}</div></section></div>`;
@@ -116,13 +116,21 @@
       const haystack = [entityTitle(def,row),...def.fields.map(([key,label,type])=>displayValue(def,key,type,row[key]))].join(' ').toLowerCase();
       return haystack.includes(searchTerm.toLowerCase());
     });
+    const emptyAddLabel=def.key==='stock'?'Voorraad':`${def.singular} toevoegen`;
     const visibleFields = def.fields.slice(0,4);
-    const body = rows.length ? rows.map(row=>`<tr><td>${primaryCell(def,row)}</td>${visibleFields.map(([key,label,type])=>`<td>${type==='status'?badge(row[key]):escapeHtml(displayValue(def,key,type,row[key]))}</td>`).join('')}<td><div class="row-actions"><button class="action-button" data-action="view" data-id="${escapeHtml(idFor(row))}" title="Bekijken" aria-label="${escapeHtml(def.singular)} bekijken">◉</button><button class="action-button" data-action="edit" data-id="${escapeHtml(idFor(row))}" title="Bewerken" aria-label="${escapeHtml(def.singular)} bewerken">✎</button><button class="action-button delete" data-action="delete" data-id="${escapeHtml(idFor(row))}" title="Verwijderen" aria-label="${escapeHtml(def.singular)} verwijderen">×</button></div></td></tr>`).join('') : `<tr><td colspan="${visibleFields.length+2}"><div class="empty-table"><div class="empty-symbol">${def.icon}</div><h3>${searchTerm?'Geen resultaten gevonden':`Nog geen ${def.label.toLowerCase()}`}</h3><p>${searchTerm?'Pas je zoekopdracht aan.':'Voeg het eerste record toe om hier overzicht te krijgen.'}</p>${searchTerm?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`}</div></td></tr>`;
-    return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div><button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button></div><div class="table-scroll"><table><thead><tr><th>${escapeHtml(def.singular)}</th>${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} opgeslagen in deze browser</div></div>`;
+    const body = rows.length ? rows.map(row=>`<tr><td>${primaryCell(def,row)}</td>${visibleFields.map(([key,label,type])=>`<td>${type==='status'?badge(row[key]):escapeHtml(displayValue(def,key,type,row[key]))}</td>`).join('')}<td><div class="row-actions"><button class="action-button" data-action="view" data-id="${escapeHtml(idFor(row))}" title="Bekijken" aria-label="${escapeHtml(def.singular)} bekijken">◉</button><button class="action-button" data-action="edit" data-id="${escapeHtml(idFor(row))}" title="Bewerken" aria-label="${escapeHtml(def.singular)} bewerken">✎</button><button class="action-button delete" data-action="delete" data-id="${escapeHtml(idFor(row))}" title="Verwijderen" aria-label="${escapeHtml(def.singular)} verwijderen">×</button></div></td></tr>`).join('') : `<tr><td colspan="${visibleFields.length+2}"><div class="empty-table"><div class="empty-symbol">${def.icon}</div><h3>${searchTerm?'Geen resultaten gevonden':`Nog geen ${def.label.toLowerCase()}`}</h3><p>${searchTerm?'Pas je zoekopdracht aan.':'Voeg het eerste record toe om hier overzicht te krijgen.'}</p>${searchTerm?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${emptyAddLabel}</button>`}</div></td></tr>`;
+    const toolbarAddButton=def.key==='stock'?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
+    return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div>${toolbarAddButton}</div><div class="table-scroll"><table><thead><tr><th>${escapeHtml(def.singular)}</th>${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} opgeslagen in deze browser</div></div>`;
   }
   function formField(def, field, row, readonly) {
     const [key,label,type,required] = field; const value = row?.[key] ?? '';
     const requiredMark = required?'<span class="required"> *</span>':'';
+    if (type==='article') {
+      const article=state.articles.find(item=>String(item.artikel_id)===String(value));
+      const inputValue=article?entityTitle(byKey.articles,article):value;
+      return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><input id="field-${key}" name="${key}" type="text" value="${escapeHtml(inputValue)}" placeholder="Artikelnaam, artikelnummer of ID" ${required?'required':''} ${readonly?'readonly':''}><span class="field-hint">Vul de naam, het artikelnummer of het ID van een bestaand artikel in.</span></div>`;
+    }
+    if (type==='quantity') return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><input id="field-${key}" name="${key}" type="text" inputmode="decimal" value="${escapeHtml(value)}" placeholder="Voer een hoeveelheid in" ${required?'required':''} ${readonly?'readonly':''}></div>`;
     if (type.startsWith('relation:')) {
       const relatedKey = type.slice(9); const related = byKey[relatedKey]; const options = state[relatedKey];
       return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><select id="field-${key}" name="${key}" ${required?'required':''} ${readonly?'disabled':''}><option value="">Kies ${escapeHtml(label.toLowerCase())}</option>${options.map(item=>`<option value="${escapeHtml(item[related.id])}" ${String(item[related.id])===String(value)?'selected':''}>${escapeHtml(entityTitle(related,item))}</option>`).join('')}</select>${!options.length?`<span class="field-hint">Maak eerst een ${escapeHtml(related.singular.toLowerCase())} aan.</span>`:''}</div>`;
@@ -135,7 +143,7 @@
   }
   function renderForm(def, mode, row) {
     const readonly = mode==='view'; const title = mode==='new'?`${def.singular} toevoegen`:mode==='edit'?`${def.singular} bewerken`:`${def.singular} bekijken`;
-    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':`Velden met een <span class="required">*</span> zijn verplicht.`}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side"><div class="info-card"><h3>Lokale opslag</h3><p>Dit record wordt lokaal in deze browser opgeslagen. Gebruik dezelfde browser en hetzelfde apparaat om je gegevens terug te zien.</p></div><div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
+    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':`Velden met een <span class="required">*</span> zijn verplicht.`}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side">${def.key==='stock'?'':`<div class="info-card"><h3>Lokale opslag</h3><p>Dit record wordt lokaal in deze browser opgeslagen. Gebruik dezelfde browser en hetzelfde apparaat om je gegevens terug te zien.</p></div>`}${def.key==='stock'?'':`<div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>`}${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
   }
   function isLowStock(def,row) {
     if (def.key!=='stock') return false;
@@ -143,7 +151,8 @@
     return article && Number(row.hoeveelheid)<Number(article.minimumvoorraad);
   }
   function renderEntity(def) {
-    page.innerHTML = `${heading(def.label,`Beheer ${def.label.toLowerCase()} en bekijk alle opgeslagen gegevens.`,`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`)}${renderTable(def)}`;
+    const addButton=['articles','customers','suppliers','stock'].includes(def.key)?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
+    page.innerHTML = `${heading(def.label,`Beheer ${def.label.toLowerCase()} en bekijk alle opgeslagen gegevens.`,addButton)}${renderTable(def)}`;
     if (def.key==='stock') {
       document.querySelectorAll('tbody tr').forEach(tr=>{ const button=tr.querySelector('[data-id]'); if(!button)return; const row=state.stock.find(x=>x._id===button.dataset.id); if(isLowStock(def,row)) { const td=tr.children[1]; if(td) td.innerHTML+=` <span class="status-pill warning">Laag</span>`; } });
     }
@@ -180,7 +189,17 @@
     const data={...(existing||{})};
     for(const [key,,type] of def.fields) {
       const input=form.elements.namedItem(key); if(!input) continue;
-      data[key]=(type==='number'||type==='money') ? Number(input.value) : input.value.trim();
+      if(type==='article') {
+        const search=input.value.trim().toLocaleLowerCase('nl-BE');
+        const article=state.articles.find(item=>[item.naam,item.artikelnummer,item.artikel_id].some(value=>String(value??'').trim().toLocaleLowerCase('nl-BE')===search));
+        if(!article){notify('Artikel: voer een bestaande artikelnaam, artikelnummer of ID in.',true);return;}
+        data[key]=article.artikel_id;
+      } else if(type==='quantity') {
+        const quantityText=input.value.trim().replace(',','.');
+        const quantity=Number(quantityText);
+        if(!quantityText||!Number.isFinite(quantity)||quantity<0){notify('Totale hoeveelheid: voer een geldig getal van 0 of hoger in.',true);return;}
+        data[key]=quantity;
+      } else data[key]=(type==='number'||type==='money') ? Number(input.value) : input.value.trim();
     }
     const error=validateReferences(def,data); if(error){notify(error,true);return;}
     if(mode==='new') {
