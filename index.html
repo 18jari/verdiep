@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Kompas — bedrijfsbeheer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Kompas startpagina">
+        <span class="brand-mark">K</span><span class="brand-copy"><strong>kompas</strong><small>BEDRIJFSBEHEER</small></span>
+      </a>
+      <div class="nav-label">WERKRUIMTE</div>
+      <nav id="navigation" aria-label="Hoofdnavigatie"></nav>
+      <div class="sidebar-bottom">
+        <div class="local-badge"><span class="online-dot"></span><span><strong>Lokale omgeving</strong><small>Gegevens op dit apparaat</small></span></div>
+        <div class="user-chip"><span class="avatar">JD</span><span><strong>Beheerder</strong><small>Bedrijfsaccount</small></span><span class="more">···</span></div>
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menu-toggle" aria-label="Menu openen">☰</button>
+        <div class="breadcrumbs"><span>Werkruimte</span><span class="crumb-sep">/</span><strong id="current-section">Dashboard</strong></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span><span class="top-avatar">JD</span></div>
+      </header>
+      <section id="page-content" class="page-content" aria-live="polite"></section>
+      <footer class="app-footer"><span>Kompas Bedrijfsbeheer</span><span>Lokale opslag <i class="online-dot"></i></span></footer>
+    </main>
+  </div>
+  <div class="nav-scrim" aria-hidden="true"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
