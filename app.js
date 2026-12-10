@@ -82,7 +82,8 @@
     return String(value);
   }
   function buildNav() {
-    const groups = [{name:'Overzicht',items:[{key:'dashboard',label:'Dashboard',icon:'⌂'}]}, ...NAV_GROUPS.slice(1).map(name=>({name,items:DEFINITIONS.filter(d=>d.group===name).map(d=>({key:d.key,label:d.label,icon:d.icon,count:state[d.key].length}))}))];
+    const hiddenFromNav = new Set(['categories','purchaseOrders','purchaseLines','salesOrders','salesLines','invoices','payments']);
+    const groups = [{name:'Overzicht',items:[{key:'dashboard',label:'Dashboard',icon:'⌂'}]}, ...NAV_GROUPS.slice(1).map(name=>({name,items:DEFINITIONS.filter(d=>d.group===name&&!hiddenFromNav.has(d.key)).map(d=>({key:d.key,label:d.label,icon:d.icon,count:state[d.key].length}))}))];
     nav.innerHTML = groups.map(group => `<div class="nav-group">${group.name==='Overzicht'?'':`<div class="nav-group-title">${escapeHtml(group.name)}</div>`}${group.items.map(item=>`<a href="#${item.key}" class="nav-link ${currentRoute===item.key?'active':''}" data-route="${item.key}"><span class="nav-icon">${item.icon}</span><span>${escapeHtml(item.label)}</span>${item.count!==undefined?`<span class="nav-count">${item.count}</span>`:''}</a>`).join('')}</div>`).join('');
   }
   function heading(title, description, button='') {
