@@ -94,12 +94,12 @@
     const metrics = [
       ['Klanten',state.customers.length,'Geregistreerde klantrecords','♙'],
       ['Artikelen',state.articles.length,'Artikelen in catalogus','▦'],
-      ['Open verkooporders',state.salesOrders.filter(r=>!['Afgerond','Geannuleerd'].includes(r.status)).length,'Niet afgerond','⇧'],
-      ['Lage voorraad',lowStock.length,lowStock.length?'Onder minimumvoorraad':'Alles boven minimum','!']
+      ['Leveranciers',state.suppliers.length,'Geregistreerde leveranciers','⇄'],
+      ['Voorraad',state.stock.length,'Voorraadrecords','▤']
     ];
     const quick = [byKey.customers,byKey.suppliers,byKey.articles,byKey.stock];
     page.innerHTML = `${heading('Dashboard','Welkom terug. Dit is de actuele stand van je bedrijfsgegevens.')}
-      <div class="stats-grid">${metrics.map((m,i)=>`<article class="stat-card"><div class="stat-top"><span class="stat-label">${m[0]}</span><span class="stat-icon">${m[3]}</span></div><div class="stat-value">${m[1]}</div><div class="stat-note ${i===3&&m[1]?'warning':''}">${m[2]}</div></article>`).join('')}</div>
+      <div class="stats-grid">${metrics.map(m=>`<article class="stat-card"><div class="stat-top"><span class="stat-label">${m[0]}</span><span class="stat-icon">${m[3]}</span></div><div class="stat-value">${m[1]}</div><div class="stat-note">${m[2]}</div></article>`).join('')}</div>
       <div class="dashboard-grid"><section class="panel"><div class="panel-heading"><div><h2>Snel naar beheer</h2><p>Veelgebruikte onderdelen van je administratie</p></div></div><div class="quick-grid">${quick.map(def=>`<a class="quick-link" href="#${def.key}"><span class="quick-icon">${def.icon}</span><span>${def.label}<small>${state[def.key].length} records beheren</small></span></a>`).join('')}</div></section>
       <section class="panel"><div class="panel-heading"><div><h2>Voorraad aandacht</h2><p>Artikelen onder de ingestelde minimumvoorraad</p></div><a class="text-link" href="#stock">Voorraad bekijken →</a></div><div class="stock-alerts">${lowStock.length?lowStock.slice(0,5).map(x=>`<div class="alert-row"><span class="alert-dot"></span><span class="alert-name">${escapeHtml(x.article.naam)}</span><span class="alert-meta">${escapeHtml(x.row.hoeveelheid)} / min. ${escapeHtml(x.article.minimumvoorraad)}</span></div>`).join(''):'<div class="empty-state">Geen voorraadwaarschuwingen. Voeg voorraad en minimumaantallen toe om waarschuwingen te zien.</div>'}</div></section></div>`;
   }
