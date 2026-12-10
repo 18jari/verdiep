@@ -2,16 +2,16 @@
   'use strict';
 
   const DEFINITIONS = [
-    { key:'articles', label:'Artikelen', singular:'Artikel', group:'Artikelen', icon:'▦', id:'artikel_id', fields:[['artikelnummer','Artikelnummer','text',true],['naam','Naam','text',true],['aankoopprijs','Aankoopprijs','money',true],['verkoopprijs','Verkoopprijs','money',true],['minimumvoorraad','Minimumvoorraad','number',true]] },
-    { key:'customers', label:'Klanten', singular:'Klant', group:'Relaties', icon:'♙', id:'klant_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',true],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
-    { key:'suppliers', label:'Leveranciers', singular:'Leverancier', group:'Relaties', icon:'⇄', id:'leverancier_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',true],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
-    { key:'stock', label:'Voorraad', singular:'Voorraadrecord', group:'Voorraad', icon:'▤', id:'voorraad_id', fields:[['artikel_id','Artikel','article',true],['hoeveelheid','Totale hoeveelheid','quantity',true]] },
-    { key:'purchaseOrders', label:'Inkooporders', singular:'Inkooporder', group:'Inkoop', icon:'⇩', id:'aankooporder_id', fields:[['leverancier_id','Leverancier','relation:suppliers',true],['orderdatum','Orderdatum','date',true],['status','Status','status',true]] },
-    { key:'purchaseLines', label:'Inkoopregels', singular:'Inkoopregel', group:'Inkoop', icon:'☷', id:'aankoopregel_id', fields:[['aankooporder_id','Inkooporder','relation:purchaseOrders',true],['artikel_id','Artikel','relation:articles',true],['hoeveelheid','Hoeveelheid','number',true],['prijs','Prijs per stuk','money',true]] },
-    { key:'salesOrders', label:'Verkooporders', singular:'Verkooporder', group:'Verkoop', icon:'⇧', id:'verkooporder_id', fields:[['klant_id','Klant','relation:customers',true],['orderdatum','Orderdatum','date',true],['status','Status','status',true]] },
-    { key:'salesLines', label:'Verkoopregels', singular:'Verkoopregel', group:'Verkoop', icon:'☷', id:'verkoopregel_id', fields:[['verkooporder_id','Verkooporder','relation:salesOrders',true],['artikel_id','Artikel','relation:articles',true],['hoeveelheid','Hoeveelheid','number',true],['prijs','Prijs per stuk','money',true]] },
-    { key:'invoices', label:'Facturen', singular:'Factuur', group:'Verkoop', icon:'▧', id:'factuur_id', fields:[['verkooporder_id','Verkooporder','relation:salesOrders',true],['factuurnummer','Factuurnummer','text',true],['factuurdatum','Factuurdatum','date',true],['totaal','Totaalbedrag','money',true]] },
-    { key:'payments', label:'Betalingen', singular:'Betaling', group:'Verkoop', icon:'€', id:'betaling_id', fields:[['factuur_id','Factuur','relation:invoices',true],['betaaldatum','Betaaldatum','date',true],['bedrag','Bedrag','money',true],['betaalwijze','Betaalwijze','text',true]] }
+    { key:'articles', label:'Artikelen', singular:'Artikel', group:'Artikelen', icon:'▦', id:'artikel_id', fields:[['artikelnummer','Artikelnummer','text',false],['naam','Naam','text',false],['aankoopprijs','Aankoopprijs','money',false],['verkoopprijs','Verkoopprijs','money',false],['minimumvoorraad','Minimumvoorraad','number',false]] },
+    { key:'customers', label:'Klanten', singular:'Klant', group:'Relaties', icon:'♙', id:'klant_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',false],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
+    { key:'suppliers', label:'Leveranciers', singular:'Leverancier', group:'Relaties', icon:'⇄', id:'leverancier_id', fields:[['bedrijfsnaam','Bedrijfsnaam','text',false],['btw_nummer','BTW-nummer','text',false],['email','E-mailadres','email',false],['telefoon','Telefoon','tel',false],['adres','Adres','textarea',false]] },
+    { key:'stock', label:'Voorraad', singular:'Voorraadrecord', group:'Voorraad', icon:'▤', id:'voorraad_id', fields:[['artikel_id','Artikel','article',false],['hoeveelheid','Totale hoeveelheid','quantity',false]] },
+    { key:'purchaseOrders', label:'Inkooporders', singular:'Inkooporder', group:'Inkoop', icon:'⇩', id:'aankooporder_id', fields:[['leverancier_id','Leverancier','relation:suppliers',false],['orderdatum','Orderdatum','date',false],['status','Status','status',false]] },
+    { key:'purchaseLines', label:'Inkoopregels', singular:'Inkoopregel', group:'Inkoop', icon:'☷', id:'aankoopregel_id', fields:[['aankooporder_id','Inkooporder','relation:purchaseOrders',false],['artikel_id','Artikel','relation:articles',false],['hoeveelheid','Hoeveelheid','number',false],['prijs','Prijs per stuk','money',false]] },
+    { key:'salesOrders', label:'Verkooporders', singular:'Verkooporder', group:'Verkoop', icon:'⇧', id:'verkooporder_id', fields:[['klant_id','Klant','relation:customers',false],['orderdatum','Orderdatum','date',false],['status','Status','status',false]] },
+    { key:'salesLines', label:'Verkoopregels', singular:'Verkoopregel', group:'Verkoop', icon:'☷', id:'verkoopregel_id', fields:[['verkooporder_id','Verkooporder','relation:salesOrders',false],['artikel_id','Artikel','relation:articles',false],['hoeveelheid','Hoeveelheid','number',false],['prijs','Prijs per stuk','money',false]] },
+    { key:'invoices', label:'Facturen', singular:'Factuur', group:'Verkoop', icon:'▧', id:'factuur_id', fields:[['verkooporder_id','Verkooporder','relation:salesOrders',false],['factuurnummer','Factuurnummer','text',false],['factuurdatum','Factuurdatum','date',false],['totaal','Totaalbedrag','money',false]] },
+    { key:'payments', label:'Betalingen', singular:'Betaling', group:'Verkoop', icon:'€', id:'betaling_id', fields:[['factuur_id','Factuur','relation:invoices',false],['betaaldatum','Betaaldatum','date',false],['bedrag','Bedrag','money',false],['betaalwijze','Betaalwijze','text',false]] }
   ];
   const NAV_GROUPS = ['Overzicht','Artikelen','Relaties','Voorraad','Inkoop','Verkoop'];
   const STATUS_OPTIONS = ['Concept','In behandeling','Verzonden','Afgerond','Geannuleerd'];
@@ -119,31 +119,30 @@
     const emptyAddLabel=def.key==='stock'?'Voorraad':`${def.singular} toevoegen`;
     const visibleFields = def.fields.slice(0,4);
     const body = rows.length ? rows.map(row=>`<tr><td>${primaryCell(def,row)}</td>${visibleFields.map(([key,label,type])=>`<td>${type==='status'?badge(row[key]):escapeHtml(displayValue(def,key,type,row[key]))}</td>`).join('')}<td><div class="row-actions"><button class="action-button" data-action="view" data-id="${escapeHtml(idFor(row))}" title="Bekijken" aria-label="${escapeHtml(def.singular)} bekijken">◉</button><button class="action-button" data-action="edit" data-id="${escapeHtml(idFor(row))}" title="Bewerken" aria-label="${escapeHtml(def.singular)} bewerken">✎</button><button class="action-button delete" data-action="delete" data-id="${escapeHtml(idFor(row))}" title="Verwijderen" aria-label="${escapeHtml(def.singular)} verwijderen">×</button></div></td></tr>`).join('') : `<tr><td colspan="${visibleFields.length+2}"><div class="empty-table"><div class="empty-symbol">${def.icon}</div><h3>${searchTerm?'Geen resultaten gevonden':`Nog geen ${def.label.toLowerCase()}`}</h3><p>${searchTerm?'Pas je zoekopdracht aan.':'Voeg het eerste record toe om hier overzicht te krijgen.'}</p>${searchTerm?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${emptyAddLabel}</button>`}</div></td></tr>`;
-    const toolbarAddButton=def.key==='stock'?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
+    const toolbarAddButton=['articles','customers','suppliers','stock'].includes(def.key)?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
     return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div>${toolbarAddButton}</div><div class="table-scroll"><table><thead><tr><th>${escapeHtml(def.singular)}</th>${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} opgeslagen in deze browser</div></div>`;
   }
   function formField(def, field, row, readonly) {
-    const [key,label,type,required] = field; const value = row?.[key] ?? '';
-    const requiredMark = required?'<span class="required"> *</span>':'';
+    const [key,label,type] = field; const value = row?.[key] ?? '';
     if (type==='article') {
       const article=state.articles.find(item=>String(item.artikel_id)===String(value));
       const inputValue=article?entityTitle(byKey.articles,article):value;
-      return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><input id="field-${key}" name="${key}" type="text" value="${escapeHtml(inputValue)}" placeholder="Artikelnaam, artikelnummer of ID" ${required?'required':''} ${readonly?'readonly':''}><span class="field-hint">Vul de naam, het artikelnummer of het ID van een bestaand artikel in.</span></div>`;
+      return `<div class="field"><label for="field-${key}">${escapeHtml(label)}</label><input id="field-${key}" name="${key}" type="text" value="${escapeHtml(inputValue)}" placeholder="Artikelnaam, artikelnummer of ID" ${readonly?'readonly':''}><span class="field-hint">Vul de naam, het artikelnummer of het ID van een bestaand artikel in.</span></div>`;
     }
-    if (type==='quantity') return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><input id="field-${key}" name="${key}" type="text" inputmode="decimal" value="${escapeHtml(value)}" placeholder="Voer een hoeveelheid in" ${required?'required':''} ${readonly?'readonly':''}></div>`;
+    if (type==='quantity') return `<div class="field"><label for="field-${key}">${escapeHtml(label)}</label><input id="field-${key}" name="${key}" type="text" inputmode="decimal" value="${escapeHtml(value)}" placeholder="Voer een hoeveelheid in" ${readonly?'readonly':''}></div>`;
     if (type.startsWith('relation:')) {
       const relatedKey = type.slice(9); const related = byKey[relatedKey]; const options = state[relatedKey];
-      return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><select id="field-${key}" name="${key}" ${required?'required':''} ${readonly?'disabled':''}><option value="">Kies ${escapeHtml(label.toLowerCase())}</option>${options.map(item=>`<option value="${escapeHtml(item[related.id])}" ${String(item[related.id])===String(value)?'selected':''}>${escapeHtml(entityTitle(related,item))}</option>`).join('')}</select>${!options.length?`<span class="field-hint">Maak eerst een ${escapeHtml(related.singular.toLowerCase())} aan.</span>`:''}</div>`;
+      return `<div class="field"><label for="field-${key}">${escapeHtml(label)}</label><select id="field-${key}" name="${key}" ${readonly?'disabled':''}><option value="">Kies ${escapeHtml(label.toLowerCase())}</option>${options.map(item=>`<option value="${escapeHtml(item[related.id])}" ${String(item[related.id])===String(value)?'selected':''}>${escapeHtml(entityTitle(related,item))}</option>`).join('')}</select>${!options.length?`<span class="field-hint">Maak eerst een ${escapeHtml(related.singular.toLowerCase())} aan.</span>`:''}</div>`;
     }
-    if (type==='status') return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><select id="field-${key}" name="${key}" ${required?'required':''} ${readonly?'disabled':''}><option value="">Kies status</option>${STATUS_OPTIONS.map(opt=>`<option ${opt===value?'selected':''}>${opt}</option>`).join('')}</select></div>`;
-    if (type==='textarea') return `<div class="field full"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><textarea id="field-${key}" name="${key}" ${readonly?'readonly':''}>${escapeHtml(value)}</textarea></div>`;
+    if (type==='status') return `<div class="field"><label for="field-${key}">${escapeHtml(label)}</label><select id="field-${key}" name="${key}" ${readonly?'disabled':''}><option value="">Kies status</option>${STATUS_OPTIONS.map(opt=>`<option ${opt===value?'selected':''}>${opt}</option>`).join('')}</select></div>`;
+    if (type==='textarea') return `<div class="field full"><label for="field-${key}">${escapeHtml(label)}</label><textarea id="field-${key}" name="${key}" ${readonly?'readonly':''}>${escapeHtml(value)}</textarea></div>`;
     const inputType = type==='money'?'number':type;
     const attrs = type==='money'?'min="0" step="0.01"':type==='number'?'min="0" step="any"':'';
-    return `<div class="field"><label for="field-${key}">${escapeHtml(label)}${requiredMark}</label><input id="field-${key}" name="${key}" type="${inputType}" value="${escapeHtml(value)}" ${required?'required':''} ${attrs} ${readonly?'readonly':''} ${type==='email'?'autocomplete="email"':''}></div>`;
+    return `<div class="field"><label for="field-${key}">${escapeHtml(label)}</label><input id="field-${key}" name="${key}" type="${inputType}" value="${escapeHtml(value)}" ${attrs} ${readonly?'readonly':''} ${type==='email'?'autocomplete="email"':''}></div>`;
   }
   function renderForm(def, mode, row) {
     const readonly = mode==='view'; const title = mode==='new'?`${def.singular} toevoegen`:mode==='edit'?`${def.singular} bewerken`:`${def.singular} bekijken`;
-    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':`Velden met een <span class="required">*</span> zijn verplicht.`}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side">${def.key==='stock'?'':`<div class="info-card"><h3>Lokale opslag</h3><p>Dit record wordt lokaal in deze browser opgeslagen. Gebruik dezelfde browser en hetzelfde apparaat om je gegevens terug te zien.</p></div>`}${def.key==='stock'?'':`<div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>`}${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
+    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':'Alle velden zijn optioneel.'}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side">${def.key==='stock'?'':`<div class="info-card"><h3>Lokale opslag</h3><p>Dit record wordt lokaal in deze browser opgeslagen. Gebruik dezelfde browser en hetzelfde apparaat om je gegevens terug te zien.</p></div>`}${def.key==='stock'?'':`<div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>`}${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
   }
   function isLowStock(def,row) {
     if (def.key!=='stock') return false;
@@ -178,7 +177,7 @@
       const related=byKey[type.slice(9)];
       if(!state[related.key].some(row=>String(row[related.id])===String(data[key]))) return `${label}: kies een bestaand record.`;
     }
-    if(def.key==='stock' && state.stock.some(row=>row._id!==data._id && String(row.artikel_id)===String(data.artikel_id))) return 'Er bestaat al een voorraadrecord voor dit artikel. Bewerk dat record om de totaalhoeveelheid aan te passen.';
+    if(def.key==='stock' && data.artikel_id && state.stock.some(row=>row._id!==data._id && String(row.artikel_id)===String(data.artikel_id))) return 'Er bestaat al een voorraadrecord voor dit artikel. Bewerk dat record om de totaalhoeveelheid aan te passen.';
     return '';
   }
   function handleSubmit(form) {
@@ -191,15 +190,17 @@
       const input=form.elements.namedItem(key); if(!input) continue;
       if(type==='article') {
         const search=input.value.trim().toLocaleLowerCase('nl-BE');
+        if(!search){data[key]='';continue;}
         const article=state.articles.find(item=>[item.naam,item.artikelnummer,item.artikel_id].some(value=>String(value??'').trim().toLocaleLowerCase('nl-BE')===search));
         if(!article){notify('Artikel: voer een bestaande artikelnaam, artikelnummer of ID in.',true);return;}
         data[key]=article.artikel_id;
       } else if(type==='quantity') {
         const quantityText=input.value.trim().replace(',','.');
+        if(!quantityText){data[key]='';continue;}
         const quantity=Number(quantityText);
         if(!quantityText||!Number.isFinite(quantity)||quantity<0){notify('Totale hoeveelheid: voer een geldig getal van 0 of hoger in.',true);return;}
         data[key]=quantity;
-      } else data[key]=(type==='number'||type==='money') ? Number(input.value) : input.value.trim();
+      } else data[key]=(type==='number'||type==='money') ? (input.value===''?'':Number(input.value)) : input.value.trim();
     }
     const error=validateReferences(def,data); if(error){notify(error,true);return;}
     if(mode==='new') {
