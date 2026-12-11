@@ -122,7 +122,7 @@
     const showPrimaryColumn=!['stock','articles'].includes(def.key);
     const visibleFields = def.key==='stock' ? [['artikelnummer','Artikel nr','articleNumber'],...def.fields.slice(0,4)] : def.fields.filter(([key])=>!((def.key==='customers'&&key==='klantnummer')||(def.key==='suppliers'&&key==='leveranciernummer'))).slice(0,4);
     const body = rows.length ? rows.map(row=>`<tr>${showPrimaryColumn?`<td>${primaryCell(def,row)}</td>`:''}${visibleFields.map(([key,label,type])=>`<td>${type==='status'?badge(row[key]):type==='articleNumber'?escapeHtml(state.articles.find(article=>String(article.artikel_id)===String(row.artikel_id))?.artikelnummer||'—'):escapeHtml(displayValue(def,key,type,row[key]))}</td>`).join('')}<td><div class="row-actions"><button class="action-button" data-action="view" data-id="${escapeHtml(idFor(row))}" title="Bekijken" aria-label="${escapeHtml(def.singular)} bekijken">◉</button><button class="action-button" data-action="edit" data-id="${escapeHtml(idFor(row))}" title="Bewerken" aria-label="${escapeHtml(def.singular)} bewerken">✎</button><button class="action-button delete" data-action="delete" data-id="${escapeHtml(idFor(row))}" title="Verwijderen" aria-label="${escapeHtml(def.singular)} verwijderen">×</button></div></td></tr>`).join('') : `<tr><td colspan="${visibleFields.length+(showPrimaryColumn?2:1)}"><div class="empty-table"><div class="empty-symbol">${def.icon}</div><h3>${searchTerm?'Geen resultaten gevonden':`Nog geen ${def.label.toLowerCase()}`}</h3><p>${searchTerm?'Pas je zoekopdracht aan.':'Voeg het eerste record toe om hier overzicht te krijgen.'}</p>${searchTerm?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${emptyAddLabel}</button>`}</div></td></tr>`;
-    const toolbarAddButton=['articles','customers','suppliers','stock'].includes(def.key)?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
+    const toolbarAddButton='';
     return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div>${toolbarAddButton}</div><div class="table-scroll"><table><thead><tr>${showPrimaryColumn?`<th>${escapeHtml(def.key==='customers'?'Klant nr':def.key==='suppliers'?'Leverancier nr':def.singular)}</th>`:''}${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} opgeslagen in deze browser</div></div>`;
   }
   function formField(def, field, row, readonly) {
@@ -155,7 +155,7 @@
     return article && Number(row.hoeveelheid)<Number(article.minimumvoorraad);
   }
   function renderEntity(def) {
-    const addButton=['articles','customers','suppliers','stock'].includes(def.key)?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${def.singular} toevoegen</button>`;
+    const addButton=`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>Toevoegen</button>`;
     page.innerHTML = `${heading(def.label,`Beheer ${def.label.toLowerCase()} en bekijk alle opgeslagen gegevens.`,addButton)}${renderTable(def)}`;
     if (def.key==='stock') {
       document.querySelectorAll('tbody tr').forEach(tr=>{ const button=tr.querySelector('[data-id]'); if(!button)return; const row=state.stock.find(x=>x._id===button.dataset.id); if(isLowStock(def,row)) { const td=tr.children[1]; if(td) td.innerHTML+=` <span class="status-pill warning">Laag</span>`; } });
@@ -240,7 +240,7 @@
     const routeLink=event.target.closest('[data-route]');
     if(routeLink){event.preventDefault();navigate(routeLink.dataset.route);return;}
     const action=event.target.closest('[data-action]'); if(!action)return;
-    const def=byKey[currentRoute]; const row=def?state[def.key].find(item=>item._id===action.dataset.id):null;
+    const def=byKey[action.dataset.entity]||byKey[currentRoute]; const row=def?state[def.key].find(item=>item._id===action.dataset.id):null;
     if(action.dataset.action==='new'&&def)renderForm(def,'new',null);
     else if(action.dataset.action==='cancel'&&def)renderEntity(def);
     else if(action.dataset.action==='view'&&def&&row)renderForm(def,'view',row);
