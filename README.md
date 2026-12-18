@@ -1,31 +1,29 @@
-# Kompas — bedrijfsbeheer
+# Kompas - bedrijfsbeheer
 
-Een Nederlandstalige webapp voor het lokaal beheren van bedrijfsgegevens. De app gebruikt gewone HTML, CSS en JavaScript; er is geen framework, server of buildstap nodig.
+Een Nederlandstalige bedrijfsapp in HTML, CSS en JavaScript. Vercel serveert de app en de API; Neon bewaart standaard de gegevens.
 
-## Starten
+## Lokaal starten
 
-Open `index.html` in een recente browser. Voor browserinstellingen die lokale bestanden beperken, kun je de map met een eenvoudige lokale HTTP-server openen. De app heeft geen externe runtime-afhankelijkheden; de lettertypen worden, wanneer internet beschikbaar is, van Google Fonts geladen.
+Installeer dependencies met `npm install` en start lokaal met `npm run dev`. De app opent zonder login en slaat formulieren standaard op in Neon. Kies **Lokaal opslaan** om tijdelijk browseropslag te gebruiken; die modus is beschikbaar met `?mode=local`. De lokale API gebruikt dezelfde handler als Vercel en leest instellingen uit `.env.local`.
 
-## Onderdelen
+## Opslag en toegang
 
-- **Dashboard:** aantallen klanten en artikelen, open verkooporders en artikelen onder minimumvoorraad.
-- **Artikelen:** artikelen met artikelnummer, aankoop- en verkoopprijs en minimumvoorraad.
-- **Relaties:** klanten en leveranciers met bedrijfs-, contact- en adresgegevens.
-- **Voorraad:** één totale hoeveelheid per artikel. Elk artikel kan één voorraadrecord hebben.
-- **Inkoop:** inkooporders en bijbehorende regels.
-- **Verkoop:** verkooporders en regels, facturen en betalingen.
+De server houdt de databaseverbinding in `DATABASE_URL`; de browser schrijft via `/api/data`. Zonder login gebruikt de app één gedeelde administratie met `user_id='shared'`. Iedereen die de app kan bereiken, kan de gedeelde bedrijfsgegevens bekijken en wijzigen. Gebruik deze configuratie alleen voor gegevens die op die manier gedeeld mogen worden.
 
-De schermen ondersteunen toevoegen, bekijken, bewerken, zoeken en verwijderen. Verplichte velden en verwijzingen naar bestaande records worden gecontroleerd. Records waarnaar andere records verwijzen, kunnen niet worden verwijderd totdat die verwijzingen zijn verwijderd of aangepast.
+De records staan per verzameling in `public.kompas_collections`. De browser verwijdert oude lokale sleutels niet automatisch; lokale opslag via `?mode=local` is apart van Neon.
 
-## Opslag en gegevens
+## Databasemigraties
 
-De gegevens staan in `localStorage` van de huidige browser, in aparte verzamelingen met de prefix `kompas_`. Ze worden na wijzigingen direct opgeslagen en blijven beschikbaar na herladen in dezelfde browser. Er is geen synchronisatie tussen browsers of apparaten. Browsergegevens wissen kan de administratie verwijderen; maak zo nodig zelf een browserprofielexport/back-up.
+Nieuwe databasewijzigingen staan als genummerde SQL-bestanden in `migrations/`. `npm run migrate` voert nog niet toegepaste migraties uit en controleert checksums van eerder toegepaste migraties. Vercel voert dit automatisch uit als buildstap voor iedere deployment; een migratiefout laat de deployment stoppen. `DATABASE_URL` moet daarvoor als Vercel-omgevingsvariabele beschikbaar zijn en blijft uitsluitend in de server- en buildomgeving.
 
-De app bevat geen automatische orderverwerking: inkooporders, verkooporders, regels, facturen en betalingen zijn beheerrecords. Orderregels wijzigen de voorraad niet en factuurtotalen worden niet automatisch uit regels berekend. Magazijnen en voorraadbewegingen uit het oorspronkelijke diagram vallen buiten deze versie.
+Voer lokaal `npm run migrate` uit om de database bij te werken. `npm run check` controleert de JavaScript-syntaxis. Pas toegepaste SQL-bestanden niet aan; voeg voor wijzigingen altijd een nieuw genummerd bestand toe.
 
 ## Bestanden
 
-- `index.html` — paginastructuur en navigatie
-- `styles.css` — responsive vormgeving
-- `app.js` — formulieren, validatie en lokale opslag
-- `IDEEEN.md` — mogelijke uitbreidingen
+- `app.js` - schermen, formulieren en opslagkeuze
+- `api/[...path].js` - data-API voor Neon
+- `migrations/` en `scripts/migrate.mjs` - SQL-wijzigingen en migratierunner
+- `setup-neon.mjs` - Neon Auth-originconfiguratie; `schema.sql` - schemasnapshot
+- `styles.css` en `index.html` - vormgeving en paginastructuur
+
+`.env.local` bevat lokale instellingen en blijft buiten versiebeheer. De orderstatus `Afgerond` markeert een voltooide inkoop- of verkooporder.

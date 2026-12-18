@@ -12,7 +12,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#dashboard" aria-label="verdiep startpagina">
         <span class="brand-mark">V</span><span class="brand-copy"><strong>verdiep</strong><small>ADMINISTRATIE</small></span>
@@ -20,8 +20,9 @@
       <div class="nav-label">WERKRUIMTE</div>
       <nav id="navigation" aria-label="Hoofdnavigatie"></nav>
       <div class="sidebar-bottom">
-        <div class="local-badge"><span class="online-dot"></span><span><strong>Lokale omgeving</strong><small>Gegevens op dit apparaat</small></span></div>
-        <div class="user-chip"><span class="avatar">JD</span><span><strong>Beheerder</strong><small>Bedrijfsaccount</small></span><span class="more">···</span></div>
+        <div class="local-badge"><span class="online-dot"></span><span><strong>Neon database</strong><small>Veilig opgeslagen online</small></span></div>
+      <button class="connect-neon" id="connect-neon" type="button" hidden>Lokaal opslaan</button>
+        <div class="user-chip"><span class="avatar">V</span><span><strong id="account-name">Gedeelde administratie</strong><small>Online opgeslagen</small></span></div>
       </div>
     </aside>
     <main class="main-area">
@@ -31,7 +32,7 @@
         <div class="top-actions"><span class="today-label" id="today-label"></span><span class="top-avatar">JD</span></div>
       </header>
       <section id="page-content" class="page-content" aria-live="polite"></section>
-      <footer class="app-footer"><span>Kompas Bedrijfsbeheer</span><span>Lokale opslag <i class="online-dot"></i></span></footer>
+      <footer class="app-footer"><span>Kompas Bedrijfsbeheer</span><span>Neon opslag <i class="online-dot"></i></span></footer>
     </main>
   </div>
   <div class="nav-scrim" aria-hidden="true"></div>

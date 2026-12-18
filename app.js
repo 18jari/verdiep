@@ -16,7 +16,9 @@
   const NAV_GROUPS = ['Overzicht','Artikelen','Relaties','Voorraad','Inkoop','Verkoop'];
   const STATUS_OPTIONS = ['Concept','In behandeling','Verzonden','Afgerond','Geannuleerd'];
   const byKey = Object.fromEntries(DEFINITIONS.map(d => [d.key,d]));
-  const STORAGE_PREFIX = 'kompas_';
+  const LOCAL_DEMO = new URLSearchParams(location.search).get('mode') === 'local';
+  const DEMO_STORAGE_PREFIX = 'kompas_demo_';
+  const DEMO_SEED = {};
   const page = document.querySelector('#page-content');
   const nav = document.querySelector('#navigation');
   let state = Object.fromEntries(DEFINITIONS.map(d => [d.key, []]));
@@ -24,14 +26,43 @@
   let searchTerm = '';
   let menuOpen = false;
 
-  function loadData() {
-    for (const def of DEFINITIONS) {
-      try {
-        const value = JSON.parse(localStorage.getItem(STORAGE_PREFIX + def.key) || '[]');
-        state[def.key] = Array.isArray(value) ? value.filter(row => row && typeof row === 'object') : [];
-      } catch (error) {
-        state[def.key] = [];
+  async function loadData() {
+    if (LOCAL_DEMO) {
+      for (const def of DEFINITIONS) {
+        const key = `${DEMO_STORAGE_PREFIX}${def.key}`;
+        let rows;
+        try {
+          const saved = localStorage.getItem(key);
+          rows = saved === null ? (DEMO_SEED[def.key] || []) : JSON.parse(saved);
+          if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) rows = DEMO_SEED[def.key] || [];
+      } catch { rows = DEMO_SEED[def.key] || []; }
+        state[def.key] = rows;
+        localStorage.setItem(key, JSON.stringify(rows));
       }
+      for (const def of DEFINITIONS) {
+        let nextId = state[def.key].reduce((max,row)=>Math.max(max,Number(row[def.id])||0),0)+1;
+        for (const row of state[def.key]) {
+          if (row[def.id]===undefined || row[def.id]===null || row[def.id]==='') row[def.id]=nextId++;
+          idFor(row);
+        }
+      }
+      return;
+    }
+    const response = await fetch('/api/data', { credentials:'same-origin', headers:{ Accept:'application/json' }, cache:'no-store' });
+    if (!response.ok) throw new Error(`Laden uit Neon is mislukt (${response.status}).`);
+    const rows = await response.json();
+    const storedCollections = new Set();
+    for (const row of rows) {
+      if (byKey[row.collection]) {
+        state[row.collection] = Array.isArray(row.data) ? row.data : [];
+        storedCollections.add(row.collection);
+      }
+    }
+    for (const def of DEFINITIONS) {
+      if (!storedCollections.has(def.key)) state[def.key] ||= [];
+    }
+    for (const def of DEFINITIONS) {
+      state[def.key] = state[def.key].filter(row => row && typeof row === 'object');
       let nextId = state[def.key].reduce((max,row)=>Math.max(max,Number(row[def.id])||0),0)+1;
       for (const row of state[def.key]) {
         if (row[def.id]===undefined || row[def.id]===null || row[def.id]==='') row[def.id]=nextId++;
@@ -39,9 +70,16 @@
       }
     }
   }
-  function persist(key) {
-    try { localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(state[key])); return true; }
-    catch (error) { notify('Opslaan is niet gelukt. Controleer de beschikbare browseropslag.', true); return false; }
+  async function persist(key) {
+    if (LOCAL_DEMO) {
+      try { localStorage.setItem(`${DEMO_STORAGE_PREFIX}${key}`, JSON.stringify(state[key])); return true; }
+      catch { notify('Opslaan op dit apparaat is niet gelukt.', true); return false; }
+    }
+    try {
+      const response = await fetch('/api/data', { method:'PUT', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({collection:key,data:state[key]}) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return true;
+    } catch (error) { notify('Opslaan in Neon is niet gelukt. Controleer je verbinding en probeer opnieuw.', true); return false; }
   }
   function idFor(row) {
     if (!row._id) row._id = (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -65,7 +103,7 @@
     if (!row) return '—';
     for (const field of ['naam','bedrijfsnaam','artikelnummer','factuurnummer','betaalwijze']) if (row[field]) return row[field];
     const relation = def.fields.find(([, ,type]) => type.startsWith('relation:'));
-    if (relation) return `${relation[1]} ${relationText(relation[2].slice(9), row[relation[0]])}`;
+    if (relation && row[relation[0]] !== undefined && row[relation[0]] !== null && row[relation[0]] !== '') return `${relation[1]} ${relationText(relation[2].slice(9), row[relation[0]])}`;
     return `${def.singular} ${String(row[def.id] || '').slice(-6)}`;
   }
   function relationText(key, id) {
@@ -123,7 +161,7 @@
     const visibleFields = def.key==='stock' ? [['artikelnummer','Artikel nr','articleNumber'],...def.fields.slice(0,4)] : def.fields.filter(([key])=>!((def.key==='customers'&&key==='klantnummer')||(def.key==='suppliers'&&key==='leveranciernummer'))).slice(0,4);
     const body = rows.length ? rows.map(row=>`<tr>${showPrimaryColumn?`<td>${primaryCell(def,row)}</td>`:''}${visibleFields.map(([key,label,type])=>`<td>${type==='status'?badge(row[key]):type==='articleNumber'?escapeHtml(state.articles.find(article=>String(article.artikel_id)===String(row.artikel_id))?.artikelnummer||'—'):escapeHtml(displayValue(def,key,type,row[key]))}</td>`).join('')}<td><div class="row-actions"><button class="action-button" data-action="view" data-id="${escapeHtml(idFor(row))}" title="Bekijken" aria-label="${escapeHtml(def.singular)} bekijken">◉</button><button class="action-button" data-action="edit" data-id="${escapeHtml(idFor(row))}" title="Bewerken" aria-label="${escapeHtml(def.singular)} bewerken">✎</button><button class="action-button delete" data-action="delete" data-id="${escapeHtml(idFor(row))}" title="Verwijderen" aria-label="${escapeHtml(def.singular)} verwijderen">×</button></div></td></tr>`).join('') : `<tr><td colspan="${visibleFields.length+(showPrimaryColumn?2:1)}"><div class="empty-table"><div class="empty-symbol">${def.icon}</div><h3>${searchTerm?'Geen resultaten gevonden':`Nog geen ${def.label.toLowerCase()}`}</h3><p>${searchTerm?'Pas je zoekopdracht aan.':'Voeg het eerste record toe om hier overzicht te krijgen.'}</p>${searchTerm?'':`<button class="primary-button" data-action="new"><span class="button-icon">＋</span>${emptyAddLabel}</button>`}</div></td></tr>`;
     const toolbarAddButton='';
-    return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div>${toolbarAddButton}</div><div class="table-scroll"><table><thead><tr>${showPrimaryColumn?`<th>${escapeHtml(def.key==='customers'?'Klant nr':def.key==='suppliers'?'Leverancier nr':def.singular)}</th>`:''}${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} opgeslagen in deze browser</div></div>`;
+    return `<div class="panel table-panel"><div class="table-toolbar"><div class="toolbar-left"><span class="record-count">${rows.length} ${rows.length===1?'record':'records'}</span><label class="search-wrap"><span class="search-icon">⌕</span><input id="table-search" type="search" placeholder="Zoeken in ${escapeHtml(def.label.toLowerCase())}..." value="${escapeHtml(searchTerm)}" aria-label="Zoeken in ${escapeHtml(def.label)}"></label></div>${toolbarAddButton}</div><div class="table-scroll"><table><thead><tr>${showPrimaryColumn?`<th>${escapeHtml(def.key==='customers'?'Klant nr':def.key==='suppliers'?'Leverancier nr':def.singular)}</th>`:''}${visibleFields.map(f=>`<th>${escapeHtml(f[1])}</th>`).join('')}<th style="text-align:right">ACTIES</th></tr></thead><tbody>${body}</tbody></table></div><div class="table-footer">${state[def.key].length} ${state[def.key].length===1?'record':'records'} ${LOCAL_DEMO?'lokaal opgeslagen':'opgeslagen in Neon'}</div></div>`;
   }
   function formField(def, field, row, readonly) {
     const [key,label,type] = field; const value = row?.[key] ?? '';
@@ -147,7 +185,7 @@
   }
   function renderForm(def, mode, row) {
     const readonly = mode==='view'; const title = mode==='new'?`${def.singular} toevoegen`:mode==='edit'?`${def.singular} bewerken`:`${def.singular} bekijken`;
-    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':def.key==='customers'?'Klant nr is optioneel; een ingevuld nummer moet uniek zijn.':def.key==='suppliers'?'Leverancier nr is optioneel; een ingevuld nummer moet uniek zijn.':'Alle velden zijn optioneel.'}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side">${def.key==='stock'?'':`<div class="info-card"><h3>Lokale opslag</h3><p>Dit record wordt lokaal in deze browser opgeslagen. Gebruik dezelfde browser en hetzelfde apparaat om je gegevens terug te zien.</p></div>`}${def.key==='stock'?'':`<div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>`}${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
+    page.innerHTML = `${heading(def.label,`${def.label} en bijbehorende gegevens beheren.`)}<div class="split-layout"><section class="form-card"><h2>${escapeHtml(title)}</h2><p class="form-intro">${readonly?'Bekijk de gegevens van dit record.':def.key==='customers'?'Klant nr is optioneel; een ingevuld nummer moet uniek zijn.':def.key==='suppliers'?'Leverancier nr is optioneel; een ingevuld nummer moet uniek zijn.':'Alle velden zijn optioneel.'}</p><form id="record-form" data-mode="${mode}" data-record-id="${row?escapeHtml(idFor(row)):''}"><div class="form-grid">${def.fields.map(field=>formField(def,field,row,readonly)).join('')}</div><div class="form-actions"><button type="button" class="secondary-button" data-action="cancel">Terug naar overzicht</button>${readonly?'':`<button type="submit" class="primary-button">${mode==='new'?'Record opslaan':'Wijzigingen opslaan'}</button>`}</div></form></section><aside class="form-side">${def.key==='stock'?'':`<div class="info-card"><h3>${LOCAL_DEMO?'Lokale opslag':'Neon database'}</h3><p>${LOCAL_DEMO?'Dit record wordt lokaal in deze browser opgeslagen.':'Dit record wordt online opgeslagen in de gedeelde Neon-database.'}</p></div>`}${def.key==='stock'?'':`<div class="info-card"><h3>Gegevens koppelen</h3><p>Gekoppelde records kies je via de keuzelijsten. Verwijzingen naar bestaande records worden gecontroleerd voordat je opslaat.</p></div>`}${def.key==='stock'?'<div class="info-card"><h3>Minimumvoorraad</h3><p>Stel het minimum in bij het artikel. Het dashboard toont een melding wanneer de voorraad daaronder komt.</p></div>':''}</aside></div>`;
   }
   function isLowStock(def,row) {
     if (def.key!=='stock') return false;
@@ -185,7 +223,7 @@
     if(def.key==='stock' && data.artikel_id && state.stock.some(row=>row._id!==data._id && String(row.artikel_id)===String(data.artikel_id))) return 'Er bestaat al een voorraadrecord voor dit artikel. Bewerk dat record om de totaalhoeveelheid aan te passen.';
     return '';
   }
-  function handleSubmit(form) {
+  async function handleSubmit(form) {
     const def=byKey[currentRoute]; if(!def)return;
     if(!form.reportValidity()) return;
     const mode=form.dataset.mode; const existing=state[def.key].find(row=>row._id===form.dataset.recordId);
@@ -224,16 +262,16 @@
       data[def.id]=state[def.key].reduce((max,row)=>Math.max(max,Number(row[def.id])||0),0)+1;
       idFor(data); state[def.key].push(data);
     } else Object.assign(existing,data);
-    if(!persist(def.key)) { if(mode==='new') state[def.key].pop(); else if(existing) Object.assign(existing,previous); return; }
+    if(!await persist(def.key)) { if(mode==='new') state[def.key].pop(); else if(existing) Object.assign(existing,previous); return; }
     notify(mode==='new'?`${def.singular} toegevoegd.`:`${def.singular} bijgewerkt.`); render();
   }
-  function deleteRecord(def,id) {
+  async function deleteRecord(def,id) {
     const row=state[def.key].find(item=>item._id===id); if(!row)return;
     const refs=getRefsTo(def.key,row[def.id]);
     if(refs.length){notify(`Verwijderen kan niet: dit record wordt nog gebruikt door ${refs.join(', ')}.`,true);return;}
     if(!confirm(`Weet je zeker dat je ${entityTitle(def,row)} wilt verwijderen?`))return;
     const index=state[def.key].indexOf(row); state[def.key].splice(index,1);
-    if(!persist(def.key)){state[def.key].splice(index,0,row);return;}
+    if(!await persist(def.key)){state[def.key].splice(index,0,row);return;}
     notify(`${def.singular} verwijderd.`);render();
   }
   function onClick(event) {
@@ -259,7 +297,32 @@
   document.addEventListener('click',event=>{if(event.target.id==='menu-toggle'){menuOpen=!menuOpen;document.querySelector('#sidebar').classList.toggle('open',menuOpen);document.querySelector('.nav-scrim').classList.toggle('active',menuOpen);}});
   document.querySelector('.nav-scrim').addEventListener('click',closeMenu);
   window.addEventListener('hashchange',render);
-  loadData();
   document.querySelector('#today-label').textContent=new Intl.DateTimeFormat('nl-BE',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
-  render();
+  document.querySelector('#connect-neon').addEventListener('click', () => {
+    const url = new URL(location.href);
+    if (LOCAL_DEMO) url.searchParams.delete('mode');
+    else url.searchParams.set('mode', 'local');
+    location.href = url;
+  });
+  if (LOCAL_DEMO) {
+    document.querySelector('#app-shell').hidden = false;
+    document.querySelector('#account-name').textContent = 'Lokaal';
+    document.querySelector('.user-chip small').textContent = 'Op dit apparaat';
+    document.querySelector('#connect-neon').hidden = false;
+    document.querySelector('#connect-neon').textContent = 'Neon database gebruiken';
+    document.querySelector('.local-badge strong').textContent = 'Lokale opslag';
+    document.querySelector('.local-badge small').textContent = 'Alleen op dit apparaat';
+    document.querySelector('.app-footer span:last-child').textContent = 'Alleen dit apparaat';
+    loadData().then(render).catch(error => { page.innerHTML = `<section class="card"><h1>Lokale gegevens laden mislukt</h1><p>${escapeHtml(error.message)}</p></section>`; });
+  } else {
+    document.querySelector('#app-shell').hidden = false;
+    document.querySelector('#account-name').textContent = 'Gedeelde administratie';
+    document.querySelector('.user-chip small').textContent = 'Online opgeslagen';
+    document.querySelector('#connect-neon').hidden = false;
+    document.querySelector('#connect-neon').textContent = 'Lokaal opslaan';
+    document.querySelector('.local-badge strong').textContent = 'Neon database';
+    document.querySelector('.local-badge small').textContent = 'Online opgeslagen';
+    document.querySelector('.app-footer span:last-child').textContent = 'Gedeelde Neon-opslag';
+    loadData().then(render).catch(error => { page.innerHTML = `<section class="card"><h1>Neon niet bereikbaar</h1><p>${escapeHtml(error.message)}</p><button class="button button-primary" onclick="location.reload()">Opnieuw proberen</button></section>`; });
+  }
 })();

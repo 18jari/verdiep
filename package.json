@@ -1,0 +1,26 @@
+{
+  "name": "verdiep",
+  "version": "1.0.0",
+  "description": "Een Nederlandstalige bedrijfsapp in HTML, CSS en JavaScript met Neon-opslag.",
+  "main": "app.js",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "check": "node --check app.js && node --check api/[...path].js && node --check dev-server.mjs && node --check scripts/migrate.mjs && node --check setup-neon.mjs",
+    "migrate": "node scripts/migrate.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/18jari/verdiep.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/18jari/verdiep/issues"
+  },
+  "homepage": "https://github.com/18jari/verdiep#readme",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}
