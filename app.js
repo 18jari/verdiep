@@ -173,8 +173,12 @@
       });
       message.textContent = 'Als er een account bestaat, is een resetlink naar dat e-mailadres gestuurd.';
       message.classList.add('success');
-    } catch {
-      message.textContent = 'De resetmail kon niet worden verstuurd. Probeer het later opnieuw.';
+    } catch (error) {
+      if (error.status === 403) message.textContent = 'Neon Auth weigert dit app-adres (403). Controleer de Trusted Origins in Neon Auth.';
+      else if (error.status === 429) message.textContent = 'Er zijn te veel resetverzoeken gedaan. Wacht even en probeer opnieuw.';
+      else if (error.status === 503) message.textContent = 'Neon Auth is niet ingesteld voor deze omgeving.';
+      else if (error.status) message.textContent = `Neon Auth kon de resetmail niet versturen (${error.status}). Probeer het later opnieuw.`;
+      else message.textContent = 'Neon Auth is niet bereikbaar. Controleer je verbinding en probeer opnieuw.';
     } finally {
       button.disabled = false;
     }
