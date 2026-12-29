@@ -28,6 +28,31 @@
   const authScreen = document.querySelector('#auth-screen');
   const authForm = document.querySelector('#auth-form');
   const authMessage = document.querySelector('#auth-message');
+  const resetRequestForm = document.querySelector('#reset-request-form');
+  const resetPasswordForm = document.querySelector('#reset-password-form');
+  const authTitle = document.querySelector('#auth-title');
+  const authDescription = document.querySelector('#auth-description');
+  const resetUrl = new URL(location.href);
+  let resetToken = resetUrl.searchParams.get('token') || '';
+  const resetLinkError = resetUrl.searchParams.get('error');
+  if (resetToken || resetLinkError) {
+    resetUrl.searchParams.delete('token');
+    resetUrl.searchParams.delete('error');
+    resetUrl.searchParams.delete('reset');
+    history.replaceState(null, '', `${resetUrl.pathname}${resetUrl.search}${resetUrl.hash}`);
+  }
+
+  function setAuthMode(mode) {
+    authForm.hidden = mode !== 'login';
+    resetRequestForm.hidden = mode !== 'request';
+    resetPasswordForm.hidden = mode !== 'reset';
+    const labels = {
+      login:['Inloggen','Log in met het account dat je beheerder voor je heeft aangemaakt.'],
+      request:['Wachtwoord vergeten?','Vul het e-mailadres van je account in. Als er een account bestaat, sturen we een resetlink.'],
+      reset:['Nieuw wachtwoord instellen','Kies een nieuw wachtwoord voor je account.']
+    };
+    [authTitle.textContent, authDescription.textContent] = labels[mode];
+  }
 
   async function authRequest(path, options={}) {
     const response = await fetch(`/api/auth/${path}`, {
@@ -49,7 +74,9 @@
   function showSignedOut(message='') {
     document.querySelector('#app-shell').hidden = true;
     authScreen.hidden = false;
+    setAuthMode('login');
     authMessage.textContent = message;
+    authMessage.classList.remove('success');
     authForm.reset();
     document.querySelector('#auth-email').focus();
   }
@@ -116,6 +143,72 @@
       showSignedOut();
     } catch {
       notify('Uitloggen is niet gelukt. Probeer opnieuw.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.querySelector('#forgot-password').addEventListener('click', () => {
+    document.querySelector('#reset-email').value = authForm.elements.email.value.trim();
+    document.querySelector('#reset-request-message').textContent = '';
+    setAuthMode('request');
+    document.querySelector('#reset-email').focus();
+  });
+
+  document.querySelector('#back-to-login').addEventListener('click', () => showSignedOut());
+  document.querySelector('#reset-back-to-login').addEventListener('click', () => showSignedOut());
+
+  resetRequestForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = resetRequestForm.querySelector('[type="submit"]');
+    const message = document.querySelector('#reset-request-message');
+    button.disabled = true;
+    message.textContent = '';
+    message.classList.remove('success');
+    try {
+      await authRequest('request-password-reset', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ email:resetRequestForm.elements.email.value.trim(), redirectTo:`${location.origin}/?reset=1` })
+      });
+      message.textContent = 'Als er een account bestaat, is een resetlink naar dat e-mailadres gestuurd.';
+      message.classList.add('success');
+    } catch {
+      message.textContent = 'De resetmail kon niet worden verstuurd. Probeer het later opnieuw.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  resetPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const message = document.querySelector('#reset-password-message');
+    const newPassword = resetPasswordForm.elements.newPassword.value;
+    const confirmPassword = resetPasswordForm.elements.confirmPassword.value;
+    message.classList.remove('success');
+    if (newPassword !== confirmPassword) {
+      message.textContent = 'De wachtwoorden komen niet overeen.';
+      return;
+    }
+    if (!resetToken) {
+      message.textContent = 'Deze resetlink is ongeldig of verlopen. Vraag een nieuwe link aan.';
+      return;
+    }
+    const button = resetPasswordForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    message.textContent = '';
+    try {
+      await authRequest('reset-password', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ newPassword, token:resetToken })
+      });
+      resetToken = '';
+      resetPasswordForm.reset();
+      showSignedOut('Je wachtwoord is ingesteld. Je kunt nu inloggen.');
+      authMessage.classList.add('success');
+    } catch {
+      message.textContent = 'Het wachtwoord kon niet worden ingesteld. De link is mogelijk verlopen; vraag dan een nieuwe aan.';
     } finally {
       button.disabled = false;
     }
@@ -412,6 +505,13 @@
     document.querySelector('.app-footer span:last-child').textContent = 'Alleen dit apparaat';
     loadData().then(render).catch(error => { page.innerHTML = `<section class="card"><h1>Lokale gegevens laden mislukt</h1><p>${escapeHtml(error.message)}</p></section>`; });
   } else {
-    checkSession();
+    if (resetToken) {
+      setAuthMode('reset');
+      authScreen.hidden = false;
+    } else if (resetLinkError) {
+      setAuthMode('request');
+      authScreen.hidden = false;
+      document.querySelector('#reset-request-message').textContent = 'Deze resetlink is ongeldig of verlopen. Vraag een nieuwe link aan.';
+    } else checkSession();
   }
 })();

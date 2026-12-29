@@ -1,7 +1,13 @@
 import { neon } from '@neondatabase/serverless';
 
 const COLLECTIONS = new Set(['articles','customers','suppliers','stock','purchaseOrders','purchaseLines','salesOrders','salesLines','invoices','payments']);
-const AUTH_ROUTES = new Set(['GET /get-session','POST /sign-in/email','POST /sign-out']);
+const AUTH_ROUTES = new Set([
+  'GET /get-session',
+  'POST /sign-in/email',
+  'POST /sign-out',
+  'POST /request-password-reset',
+  'POST /reset-password'
+]);
 let sql;
 
 function send(res, status, value) {

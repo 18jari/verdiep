@@ -4,7 +4,7 @@ Een Nederlandstalige bedrijfsapp in HTML, CSS en JavaScript. Vercel serveert de 
 
 ## Lokaal starten
 
-Installeer dependencies met `npm install` en start lokaal met `npm run dev`. De app gebruikt Neon Managed Better Auth voor inloggen met e-mailadres en wachtwoord. Openbare registratie staat uit; beheerders maken accounts aan in Neon Auth. `DATABASE_URL` en `NEON_AUTH_BASE_URL` moeten lokaal in `.env.local` en op Vercel als omgevingsvariabelen beschikbaar zijn. Kies **Lokaal opslaan** om tijdelijk browseropslag te gebruiken; die modus is beschikbaar met `?mode=local`.
+Installeer dependencies met `npm install` en start lokaal met `npm run dev`. De app gebruikt Neon Managed Better Auth voor inloggen met e-mailadres en wachtwoord, met een resetlink per e-mail voor wachtwoordherstel. Openbare registratie staat uit; beheerders maken accounts aan in Neon Auth. `DATABASE_URL` en `NEON_AUTH_BASE_URL` moeten lokaal in `.env.local` en op Vercel als omgevingsvariabelen beschikbaar zijn. Kies **Lokaal opslaan** om tijdelijk browseropslag te gebruiken; die modus is beschikbaar met `?mode=local`.
 
 ## Opslag en toegang
 
