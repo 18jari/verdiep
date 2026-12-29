@@ -12,6 +12,23 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <main class="auth-screen" id="auth-screen">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <a class="brand auth-brand" href="#" aria-label="verdiep">
+        <span class="brand-mark">V</span><span class="brand-copy"><strong>verdiep</strong><small>ADMINISTRATIE</small></span>
+      </a>
+      <h1 id="auth-title">Inloggen</h1>
+      <p>Log in met het account dat je beheerder voor je heeft aangemaakt.</p>
+      <form id="auth-form">
+        <label for="auth-email">E-mailadres</label>
+        <input id="auth-email" name="email" type="email" autocomplete="username" required>
+        <label for="auth-password">Wachtwoord</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button button-primary auth-submit" type="submit">Inloggen</button>
+        <p class="auth-message" id="auth-message" role="alert" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#dashboard" aria-label="verdiep startpagina">
@@ -23,6 +40,7 @@
         <div class="local-badge"><span class="online-dot"></span><span><strong>Neon database</strong><small>Veilig opgeslagen online</small></span></div>
       <button class="connect-neon" id="connect-neon" type="button" hidden>Lokaal opslaan</button>
         <div class="user-chip"><span class="avatar">V</span><span><strong id="account-name">Gedeelde administratie</strong><small>Online opgeslagen</small></span></div>
+        <button class="sign-out" id="sign-out" type="button">Uitloggen</button>
       </div>
     </aside>
     <main class="main-area">

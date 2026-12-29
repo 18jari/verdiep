@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 
 const COLLECTIONS = new Set(['articles','customers','suppliers','stock','purchaseOrders','purchaseLines','salesOrders','salesLines','invoices','payments']);
-const ALLOWED_ORIGINS = new Set(['https://verdiep.vercel.app','http://localhost:3000','http://localhost:5173']);
+const AUTH_ROUTES = new Set(['GET /get-session','POST /sign-in/email','POST /sign-out']);
 let sql;
 
 function send(res, status, value) {
@@ -15,14 +15,89 @@ function requestBody(req) {
   return req.body || {};
 }
 
+function appOrigin(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  return host ? `${proto}://${host}` : '';
+}
+
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try { return new URL(origin).origin === appOrigin(req); }
+  catch { return false; }
+}
+
+function authBaseUrl() {
+  const value = process.env.NEON_AUTH_BASE_URL?.trim().replace(/\/+$/, '');
+  if (!value) return null;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && url.hostname !== 'localhost') throw new Error('NEON_AUTH_BASE_URL must use HTTPS.');
+  return value;
+}
+
+async function getSession(req) {
+  const cookie = req.headers.cookie;
+  if (!cookie) return null;
+  const baseUrl = authBaseUrl();
+  if (!baseUrl) throw new Error('Neon Auth is not configured.');
+  const response = await fetch(`${baseUrl}/get-session`, {
+    headers:{ Accept:'application/json', Cookie:cookie }
+  });
+  if (!response.ok) return null;
+  const result = await response.json();
+  return result?.user?.id ? result : null;
+}
+
+async function proxyAuth(req, res, url) {
+  if (!isSameOrigin(req)) return send(res, 403, { error:'Origin is not allowed.' });
+  const baseUrl = authBaseUrl();
+  if (!baseUrl) return send(res, 503, { error:'Neon Auth is not configured on the server.' });
+
+  const authPath = url.pathname.slice('/api/auth/'.length);
+  if (!authPath || authPath.includes('..')) return send(res, 404, { error:'Route not found.' });
+  if (!AUTH_ROUTES.has(`${req.method} /${authPath}`)) return send(res, 404, { error:'Route not found.' });
+  const headers = new Headers({ Accept:req.headers.accept || 'application/json', Origin:req.headers.origin });
+  if (req.headers['content-type']) headers.set('Content-Type', req.headers['content-type']);
+  if (req.headers.cookie) headers.set('Cookie', req.headers.cookie);
+  const body = req.method === 'GET' || req.method === 'HEAD'
+    ? undefined
+    : typeof req.body === 'string' || Buffer.isBuffer(req.body)
+      ? req.body
+      : JSON.stringify(req.body || {});
+
+  const upstream = await fetch(`${baseUrl}/${authPath}${url.search}`, {
+    method:req.method,
+    headers,
+    body,
+    redirect:'manual'
+  });
+  res.statusCode = upstream.status;
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vary', 'Cookie');
+  for (const headerName of ['content-type','cache-control','location']) {
+    const value = upstream.headers.get(headerName);
+    if (value) res.setHeader(headerName, value);
+  }
+  const cookies = typeof upstream.headers.getSetCookie === 'function'
+    ? upstream.headers.getSetCookie()
+    : (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : []);
+  if (cookies.length) res.setHeader('Set-Cookie', cookies.map(cookie => cookie.replace(/;\s*Domain=[^;]+/ig, '')));
+  const payload = Buffer.from(await upstream.arrayBuffer());
+  res.end(payload);
+}
+
 export default async function handler(req, res) {
   try {
-    const path = new URL(req.url, 'https://verdiep.vercel.app').pathname;
-    if (path !== '/api/data') return send(res, 404, { error:'Route not found.' });
+    const url = new URL(req.url, 'https://verdiep.vercel.app');
+    if (url.pathname.startsWith('/api/auth/')) return await proxyAuth(req, res, url);
+    if (url.pathname !== '/api/data') return send(res, 404, { error:'Route not found.' });
     if (req.method !== 'GET' && req.method !== 'PUT') return send(res, 405, { error:'Method not allowed.' });
-    if (req.method === 'PUT' && !ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error:'Origin is not allowed.' });
+    if (req.method === 'PUT' && !isSameOrigin(req)) return send(res, 403, { error:'Origin is not allowed.' });
 
     if (!process.env.DATABASE_URL) return send(res, 503, { error:'Neon database is not configured on the server.' });
+    const session = await getSession(req);
+    if (!session) return send(res, 401, { error:'Log in om de administratie te openen.' });
     sql ||= neon(process.env.DATABASE_URL);
 
     if (req.method === 'GET') {

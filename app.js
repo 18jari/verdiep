@@ -25,6 +25,101 @@
   let currentRoute = 'dashboard';
   let searchTerm = '';
   let menuOpen = false;
+  const authScreen = document.querySelector('#auth-screen');
+  const authForm = document.querySelector('#auth-form');
+  const authMessage = document.querySelector('#auth-message');
+
+  async function authRequest(path, options={}) {
+    const response = await fetch(`/api/auth/${path}`, {
+      credentials:'same-origin',
+      cache:'no-store',
+      ...options,
+      headers:{ Accept:'application/json', ...(options.headers || {}) }
+    });
+    let result = {};
+    try { result = await response.json(); } catch { /* The auth service may return an empty response. */ }
+    if (!response.ok) {
+      const error = new Error(result.message || result.error || 'De aanvraag is niet gelukt.');
+      error.status = response.status;
+      throw error;
+    }
+    return result;
+  }
+
+  function showSignedOut(message='') {
+    document.querySelector('#app-shell').hidden = true;
+    authScreen.hidden = false;
+    authMessage.textContent = message;
+    authForm.reset();
+    document.querySelector('#auth-email').focus();
+  }
+
+  function showSignedIn(user) {
+    authScreen.hidden = true;
+    document.querySelector('#app-shell').hidden = false;
+    const label = user.name || user.email || 'Ingelogd';
+    document.querySelector('#account-name').textContent = label;
+    document.querySelector('.user-chip small').textContent = user.email || 'Ingelogd';
+    const initials = label.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('nl-BE');
+    document.querySelector('.avatar').textContent = initials || 'V';
+  }
+
+  async function checkSession() {
+    let result;
+    try {
+      result = await authRequest('get-session');
+    } catch (error) {
+      showSignedOut('Inloggen kan momenteel niet worden gecontroleerd. Probeer het opnieuw.');
+      return;
+    }
+    if (!result?.user) return showSignedOut();
+    showSignedIn(result.user);
+    try { await loadData(); render(); }
+    catch (error) { showDataLoadError(error); }
+  }
+
+  function showDataLoadError(error) {
+    page.innerHTML = `<section class="card"><h1>Neon niet bereikbaar</h1><p>${escapeHtml(error.message)}</p><button class="button button-primary" onclick="location.reload()">Opnieuw proberen</button></section>`;
+  }
+
+  authForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = authForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    authMessage.textContent = '';
+    try {
+      await authRequest('sign-in/email', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ email:authForm.elements.email.value.trim(), password:authForm.elements.password.value, rememberMe:true })
+      });
+      const result = await authRequest('get-session');
+      if (!result?.user) throw new Error('Je sessie kon niet worden gestart. Probeer opnieuw in te loggen.');
+      showSignedIn(result.user);
+    } catch (error) {
+      authMessage.textContent = error.status === 401 || error.status === 403
+        ? 'E-mailadres of wachtwoord klopt niet.'
+        : 'Inloggen is niet gelukt. Controleer je verbinding en probeer opnieuw.';
+      return;
+    } finally {
+      submit.disabled = false;
+    }
+    try { await loadData(); render(); }
+    catch (error) { showDataLoadError(error); }
+  });
+
+  document.querySelector('#sign-out').addEventListener('click', async () => {
+    const button = document.querySelector('#sign-out');
+    button.disabled = true;
+    try {
+      await authRequest('sign-out', { method:'POST' });
+      showSignedOut();
+    } catch {
+      notify('Uitloggen is niet gelukt. Probeer opnieuw.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   async function loadData() {
     if (LOCAL_DEMO) {
@@ -306,6 +401,8 @@
   });
   if (LOCAL_DEMO) {
     document.querySelector('#app-shell').hidden = false;
+    authScreen.hidden = true;
+    document.querySelector('#sign-out').hidden = true;
     document.querySelector('#account-name').textContent = 'Lokaal';
     document.querySelector('.user-chip small').textContent = 'Op dit apparaat';
     document.querySelector('#connect-neon').hidden = false;
@@ -315,14 +412,6 @@
     document.querySelector('.app-footer span:last-child').textContent = 'Alleen dit apparaat';
     loadData().then(render).catch(error => { page.innerHTML = `<section class="card"><h1>Lokale gegevens laden mislukt</h1><p>${escapeHtml(error.message)}</p></section>`; });
   } else {
-    document.querySelector('#app-shell').hidden = false;
-    document.querySelector('#account-name').textContent = 'Gedeelde administratie';
-    document.querySelector('.user-chip small').textContent = 'Online opgeslagen';
-    document.querySelector('#connect-neon').hidden = false;
-    document.querySelector('#connect-neon').textContent = 'Lokaal opslaan';
-    document.querySelector('.local-badge strong').textContent = 'Neon database';
-    document.querySelector('.local-badge small').textContent = 'Online opgeslagen';
-    document.querySelector('.app-footer span:last-child').textContent = 'Gedeelde Neon-opslag';
-    loadData().then(render).catch(error => { page.innerHTML = `<section class="card"><h1>Neon niet bereikbaar</h1><p>${escapeHtml(error.message)}</p><button class="button button-primary" onclick="location.reload()">Opnieuw proberen</button></section>`; });
+    checkSession();
   }
 })();
