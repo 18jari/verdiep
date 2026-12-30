@@ -4,11 +4,11 @@ Een Nederlandstalige bedrijfsapp in HTML, CSS en JavaScript. Vercel serveert de 
 
 ## Lokaal starten
 
-Installeer dependencies met `npm install` en start lokaal met `npm run dev`. De app opent zonder login en slaat formulieren standaard op in Neon. Kies **Lokaal opslaan** om tijdelijk browseropslag te gebruiken; die modus is beschikbaar met `?mode=local`. De lokale API gebruikt dezelfde handler als Vercel en leest instellingen uit `.env.local`.
+Installeer dependencies met `npm install` en start lokaal met `npm run dev`. De app gebruikt Neon Managed Better Auth voor inloggen met e-mailadres en wachtwoord, met een resetlink per e-mail voor wachtwoordherstel. Openbare registratie staat uit; beheerders maken accounts aan in Neon Auth. `DATABASE_URL` en `NEON_AUTH_BASE_URL` moeten lokaal in `.env.local` en op Vercel als omgevingsvariabelen beschikbaar zijn. Kies **Lokaal opslaan** om tijdelijk browseropslag te gebruiken; die modus is beschikbaar met `?mode=local`.
 
 ## Opslag en toegang
 
-De server houdt de databaseverbinding in `DATABASE_URL`; de browser schrijft via `/api/data`. Zonder login gebruikt de app één gedeelde administratie met `user_id='shared'`. Iedereen die de app kan bereiken, kan de gedeelde bedrijfsgegevens bekijken en wijzigen. Gebruik deze configuratie alleen voor gegevens die op die manier gedeeld mogen worden.
+De server houdt de databaseverbinding in `DATABASE_URL` en controleert Neon Auth-sessies voor iedere aanvraag naar `/api/data`. De browser gebruikt een same-origin proxy voor de Neon Auth-sessies; wachtwoorden en Neon-instellingen worden niet in de app opgeslagen. Alle ingelogde accounts werken in dezelfde gedeelde administratie (`user_id='shared'`).
 
 De records staan per verzameling in `public.kompas_collections`. De browser verwijdert oude lokale sleutels niet automatisch; lokale opslag via `?mode=local` is apart van Neon.
 
