@@ -12,40 +12,6 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="auth-screen" id="auth-screen">
-    <section class="auth-card" aria-labelledby="auth-title">
-      <a class="brand auth-brand" href="#" aria-label="verdiep">
-        <span class="brand-mark">V</span><span class="brand-copy"><strong>verdiep</strong><small>ADMINISTRATIE</small></span>
-      </a>
-      <h1 id="auth-title">Inloggen</h1>
-      <p id="auth-description">Log in met het account dat je beheerder voor je heeft aangemaakt.</p>
-      <form id="auth-form">
-        <label for="auth-email">E-mailadres</label>
-        <input id="auth-email" name="email" type="email" autocomplete="username" required>
-        <label for="auth-password">Wachtwoord</label>
-        <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
-        <button class="button button-primary auth-submit" type="submit">Inloggen</button>
-        <p class="auth-message" id="auth-message" role="alert" aria-live="polite"></p>
-        <button class="auth-mode-toggle" id="forgot-password" type="button">Wachtwoord vergeten?</button>
-      </form>
-      <form id="reset-request-form" hidden>
-        <label for="reset-email">E-mailadres</label>
-        <input id="reset-email" name="email" type="email" autocomplete="email" required>
-        <button class="button button-primary auth-submit" type="submit">Stuur resetlink</button>
-        <p class="auth-message" id="reset-request-message" role="status" aria-live="polite"></p>
-        <button class="auth-mode-toggle" id="back-to-login" type="button">Terug naar inloggen</button>
-      </form>
-      <form id="reset-password-form" hidden>
-        <label for="new-password">Nieuw wachtwoord</label>
-        <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-        <label for="confirm-password">Herhaal nieuw wachtwoord</label>
-        <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-        <button class="button button-primary auth-submit" type="submit">Wachtwoord instellen</button>
-        <p class="auth-message" id="reset-password-message" role="alert" aria-live="polite"></p>
-        <button class="auth-mode-toggle" id="reset-back-to-login" type="button">Terug naar inloggen</button>
-      </form>
-    </section>
-  </main>
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#dashboard" aria-label="verdiep startpagina">
@@ -57,7 +23,6 @@
         <div class="local-badge"><span class="online-dot"></span><span><strong>Neon database</strong><small>Veilig opgeslagen online</small></span></div>
       <button class="connect-neon" id="connect-neon" type="button" hidden>Lokaal opslaan</button>
         <div class="user-chip"><span class="avatar">V</span><span><strong id="account-name">Gedeelde administratie</strong><small>Online opgeslagen</small></span></div>
-        <button class="sign-out" id="sign-out" type="button">Uitloggen</button>
       </div>
     </aside>
     <main class="main-area">
